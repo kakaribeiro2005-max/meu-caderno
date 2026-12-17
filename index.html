@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meu Caderno</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#b5522b"><meta name="apple-mobile-web-app-capable" content="yes">
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#faf6ef;--card:#fff;--tx:#33261f;--mut:#8a786c;--ac:#b5522b;--ln:#eadfd2}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1613;--card:#2a211d;--tx:#f1e8df;--mut:#a99588;--ac:#e07a50;--ln:#3d302a}}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui}
+.w{max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px 110px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font:600 28px Georgia,serif;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{width:100%;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px}
+textarea{min-height:120px;resize:vertical}
+.b{border:0;border-radius:12px;padding:12px 16px;background:var(--card);border:1px solid var(--ln);cursor:pointer}
+.b.p{background:var(--ac);border-color:var(--ac);color:#fff}
+.tabs{display:flex;gap:6px;margin:16px 0}.tabs .b{flex:1;padding:10px 4px}.tabs .on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.it{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px;margin-top:10px;display:flex;gap:12px;align-items:center;cursor:pointer}
+.it div{flex:1;min-width:0}.it b{display:block}.it small{color:var(--mut)}
+.it.d b{text-decoration:line-through;opacity:.5}
+.ic{background:none;border:0;font-size:22px;cursor:pointer;padding:4px}
+.fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--ac);color:#fff;font-size:32px;box-shadow:0 6px 18px #0004}
+.empty{text-align:center;color:var(--mut);margin-top:50px}
+label.f{display:block;margin:14px 0 6px;color:var(--mut);font-size:14px}
+.row{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.ing{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}.ing input{width:22px;accent-color:var(--ac)}
+.ing input:checked+span{text-decoration:line-through;opacity:.5}
+pre{white-space:pre-wrap;font:inherit}
+.foot{margin-top:40px;text-align:center;font-size:13px;color:var(--mut)}.foot button{background:none;border:0;text-decoration:underline;color:var(--mut);padding:8px}
+</style></head><body><div class="w" id="app"></div>
+<script>
+const T={receita:['🍳 Receitas','receita'],nota:['📝 Notas','nota'],lembrete:['⏰ Lembretes','lembrete']};
+const CATS=['Salgado','Doce','Bebida','Lanche','Outros'];
+let items=[];try{items=JSON.parse(localStorage.caderno||'[]')}catch(e){}
+let tab='receita',q='',view=null,cloud=null,user=null;
+const $=s=>document.querySelector(s),A=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const local=()=>{try{localStorage.caderno=JSON.stringify(items)}catch(e){alert('Não consegui salvar neste aparelho.')}};
+function put(x){x.t=Date.now();const i=items.findIndex(y=>y.id==x.id);i<0?items.push(x):items[i]=x;local();cloud&&cloud.put(x)}
+function go(v){view=v;render();scrollTo(0,0)}
+function list(){
+ let l=items.filter(x=>!x.del&&x.tipo==tab&&(x.titulo+' '+(x.texto||'')+' '+(x.ing||'')+' '+(x.cat||'')).toLowerCase().includes(q.toLowerCase()));
+ l.sort(tab=='lembrete'?(a,b)=>(a.feito-b.feito)||(a.data||'9').localeCompare(b.data||'9'):(a,b)=>(b.fav-a.fav)||b.t-a.t);
+ $('#list').innerHTML=l.length?l.map(x=>`<div class="it ${x.feito?'d':''}" data-id="${esc(x.id)}">${tab=='lembrete'?`<button class="ic" data-c>${x.feito?'✅':'⬜'}</button>`:''}<div><b>${esc(x.titulo)}</b><small>${esc(tab=='receita'?[x.cat,x.tempo].filter(Boolean).join(' · '):tab=='lembrete'?(x.data?x.data.split('-').reverse().join('/'):'sem data'):(x.texto||'').slice(0,70))}</small></div>${tab!='lembrete'?`<button class="ic" data-f>${x.fav?'⭐':'☆'}</button>`:''}</div>`).join(''):`<p class="empty">${q?'Nada encontrado.':'Nada por aqui ainda.<br>Toque no + para começar.'}</p>`;
+ document.querySelectorAll('.it').forEach(e=>e.onclick=ev=>{const x=items.find(y=>y.id==e.dataset.id);
+  if(ev.target.matches('[data-f]')){x.fav=!x.fav;put(x);list()}else if(ev.target.matches('[data-c]')){x.feito=!x.feito;put(x);list()}else go({m:x.tipo=='receita'?'ver':'edit',x})});
+}
+function render(){
+ if(!view){A.innerHTML=`<header><h1>Meu Caderno</h1></header><div class="tabs">${Object.entries(T).map(([k,v])=>`<button class="b ${k==tab?'on':''}" data-t="${k}">${v[0]}</button>`).join('')}</div><input id="q" placeholder="Buscar..." value="${esc(q)}"><div id="list"></div>
+ <div class="foot">${cloud?(user?'Sincronizado: '+esc(user.email)+' <button id="out">sair</button>':'<button id="in">Entrar com Google para sincronizar</button>'):'Salvando só neste aparelho'}<br><button id="ex">Fazer backup</button><button id="im">Restaurar backup</button><input type="file" id="file" accept=".json" hidden></div><button class="fab" aria-label="Adicionar">+</button>`;
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;q='';render()});
+  $('#q').oninput=e=>{q=e.target.value;list()};
+  $('.fab').onclick=()=>go({m:'edit',x:{id:Date.now().toString(36)+Math.random().toString(36).slice(2),tipo:tab,titulo:'',fav:false,feito:false}});
+  if($('#in'))$('#in').onclick=()=>cloud.login();if($('#out'))$('#out').onclick=()=>cloud.logout();
+  $('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items.filter(x=>!x.del))],{type:'application/json'}));a.download='backup-caderno.json';a.click()};
+  $('#im').onclick=()=>$('#file').click();
+  $('#file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d))throw 0;d.filter(x=>x&&x.id&&T[x.tipo]).forEach(put);render();alert('Backup restaurado!')}catch(_){alert('Esse arquivo não é um backup válido.')}};
+  list();return}
+ const x=view.x;
+ if(view.m=='ver'){A.innerHTML=`<button class="b" id="bk">← Voltar</button><h1 style="margin-top:18px">${esc(x.titulo)}</h1><small>${esc([x.cat,x.tempo].filter(Boolean).join(' · '))}</small>
+  <h3>Ingredientes</h3>${(x.ing||'').split('\n').filter(s=>s.trim()).map(s=>`<label class="ing"><input type="checkbox"><span>${esc(s)}</span></label>`).join('')}
+  <h3>Modo de preparo</h3><pre>${esc(x.texto)}</pre><div class="row"><button class="b p" id="ed">Editar</button></div>`;
+  $('#bk').onclick=()=>go(null);$('#ed').onclick=()=>go({m:'edit',x});return}
+ const r=x.tipo=='receita',l=x.tipo=='lembrete';
+ A.innerHTML=`<button class="b" id="bk">← Voltar</button>
+ <label class="f">Título</label><input id="ti" value="${esc(x.titulo)}" placeholder="${r?'Ex.: Bolo de cenoura':''}">
+ ${r?`<label class="f">Categoria</label><select id="ca">${CATS.map(c=>`<option ${c==x.cat?'selected':''}>${c}</option>`).join('')}</select><label class="f">Tempo</label><input id="te" value="${esc(x.tempo)}" placeholder="Ex.: 40 min"><label class="f">Ingredientes (um por linha)</label><textarea id="ig">${esc(x.ing)}</textarea>`:''}
+ ${l?`<label class="f">Data</label><input type="date" id="da" value="${esc(x.data)}">`:''}
+ <label class="f">${r?'Modo de preparo':'Anotação'}</label><textarea id="tx">${esc(x.texto)}</textarea>
+ <div class="row"><button class="b p" id="ok">Salvar</button>${x.t?'<button class="b" id="rm">Excluir</button>':''}</div>`;
+ $('#bk').onclick=()=>go(null);
+ $('#ok').onclick=()=>{if(!$('#ti').value.trim())return alert('Coloca um título 🙂');
+  Object.assign(x,{titulo:$('#ti').value.trim(),texto:$('#tx').value},r?{cat:$('#ca').value,tempo:$('#te').value,ing:$('#ig').value}:{},l?{data:$('#da').value}:{});put(x);tab=x.tipo;go(null)};
+ if($('#rm'))$('#rm').onclick=()=>{if(confirm('Excluir "'+x.titulo+'"?')){put({id:x.id,tipo:x.tipo,del:true});go(null)}};
+}
+render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(window.FIREBASE_CONFIG)(async()=>{try{
+ const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+ const [{initializeApp},au,fs]=await Promise.all(['app','auth','firestore'].map(m=>import(V+m+'.js')));
+ const app=initializeApp(FIREBASE_CONFIG),auth=au.getAuth(app),db=fs.getFirestore(app);let un;
+ cloud={login:()=>au.signInWithPopup(auth,new au.GoogleAuthProvider()).catch(e=>alert('Não deu pra entrar: '+e.code)),
+  logout:()=>au.signOut(auth),
+  put:x=>user&&fs.setDoc(fs.doc(db,'usuarios',user.uid,'itens',x.id),JSON.parse(JSON.stringify(x))).catch(console.error)};
+ au.onAuthStateChanged(auth,u=>{user=u;un&&un();un=null;
+  if(u){let first=true;un=fs.onSnapshot(fs.collection(db,'usuarios',u.uid,'itens'),s=>{
+   if(first&&s.metadata.fromCache)return;
+   const m=new Map(items.map(x=>[x.id,x])),R=new Map();
+   s.forEach(d=>{const x=d.data();R.set(x.id,x);if(!m.has(x.id)||m.get(x.id).t<x.t)m.set(x.id,x)});
+   items=[...m.values()];local();
+   if(first){first=false;items.forEach(x=>{if(!R.has(x.id)||R.get(x.id).t<x.t)cloud.put(x)})}
+   if(!view)render()},console.error)}
+  if(!view)render()});
+}catch(e){console.error(e)}})();
+</script></body></html>
