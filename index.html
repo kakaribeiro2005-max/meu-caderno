@@ -92,7 +92,7 @@ function datas(y){const key=y+'|'+porto;if(FC[key])return FC[key];const R={},P=p
  add(E(0),'com','🐣 Páscoa');add(dom2(5),'com','💐 Dia das Mães');add(D(6,12),'com','💙 Dia dos Namorados');add(dom2(8),'com','👔 Dia dos Pais');
  if(porto){add(D(1,26),'porto','⚓ Aniversário de Santos');add(D(9,8),'porto','⚓ N. Sra. do Monte Serrat (Santos)');add(D(7,9),'porto','⚓ Feriado estadual de SP');add(D(12,8),'porto','⚓ Aniversário de Guarulhos')}
  return FC[key]=R}
-const ROT={nac:'🔵 feriado nacional',mun:'🩵 feriado em Varginha',fac:'⚪ ponto facultativo',com:'data especial',porto:'porto/aeroporto'};
+const ROT={nac:'🔵 feriado nacional',mun:'🟢 feriado em Varginha',fac:'⚪ ponto facultativo',com:'data especial',porto:'porto/aeroporto'};
 const doDia=k=>datas(+k.slice(0,4))[k]||[];
 const nivers=k=>of('niver').filter(x=>{if(!x.data)return 0;let md=x.data.slice(5);const y=+k.slice(0,4);if(md=='02-29'&&new Date(y,1,29).getMonth()!=1)md='02-28';return md==k.slice(5)});
 function lua(d){const S=29.530588853,a=(((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),15)-Date.UTC(2000,0,6,18,14))/864e5)%S+S)%S;return ['🌑 lua nova','🌒 lua crescente','🌓 quarto crescente','🌔 lua crescente','🌕 lua cheia','🌖 lua minguante','🌗 quarto minguante','🌘 lua minguante'][Math.round(a/S*8)%8]}
@@ -144,7 +144,7 @@ function body(){
   const pre=`${y}-${String(m+1).padStart(2,'0')}`,doMes=Object.entries(datas(y)).filter(([k])=>k.startsWith(pre)).sort().flatMap(([k,v])=>v.map(e=>`<div class="it" style="cursor:default"><div>${+k.slice(8)} · ${esc(e.n)}<small>${ROT[e.t]}</small></div></div>`)).join('');
   const hs=HUM.map((e,i)=>[e,items.filter(z=>!z.del&&z.tipo=='humor'&&z.id.startsWith('humor-'+pre)&&z.humor==i).length]).filter(a=>a[1]).map(a=>a[0]+' '+a[1]).join('   ');
   let info='';if(dia){const F2=doDia(dia);info=box('✿ '+br(dia),F2.map(e=>`<div class="it" style="cursor:default"><div>${esc(e.n)}<small>${ROT[e.t]}</small></div></div>`).join('')+linhaNiver(nivers(dia)),lua(new Date(dia+'T12:00')))+(F2.length||nivers(dia).length?`<div class="leg">${lua(new Date(dia+'T12:00'))}</div>`:'')+(dia<=H?humor(dia):'')}
-  o=`<div class="box"><div class="mes"><button class="ic" data-m="-1" aria-label="mês anterior">◀</button><h3>${MES[m]} ${y}</h3><button class="ic" data-m="1" aria-label="próximo mês">▶</button></div><div class="cal">${g}</div><div class="leg">🔵 nacional · 🩵 Varginha · ⚪ facultativo (não é feriado)</div></div>`
+  o=`<div class="box"><div class="mes"><button class="ic" data-m="-1" aria-label="mês anterior">◀</button><h3>${MES[m]} ${y}</h3><button class="ic" data-m="1" aria-label="próximo mês">▶</button></div><div class="cal">${g}</div><div class="leg">🔵 nacional · 🟢 Varginha · ⚪ facultativo (não é feriado)</div></div>`
    +(dia?info+box('♡ compromissos',lem(L.filter(x=>x.data==dia)),'nada nesse dia'):box('♡ próximos dias',lem(L.filter(x=>x.data>=H&&!x.feito)),'nada marcado'))
    +fold('datas','★ datas de '+MES[m],doMes+`<label class="tg"><input type="checkbox" id="porto" ${porto?'checked':''}>⚓ mostrar Santos e Guarulhos</label>`)
    +(hs?fold('humor','☺ humor de '+MES[m],`<div class="none">${hs}</div>`):'')
